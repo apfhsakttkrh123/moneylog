@@ -25,7 +25,7 @@
     <noscript><p class="notice">MoneyLog를 사용하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
     <div class="workspace-heading">
       <div>
-        <p class="month-caption" id="month-caption"></p>
+        <p class="month-caption">오늘 · <time id="today-caption"></time></p>
         <h1 id="page-title" tabindex="-1">월간 대시보드</h1>
       </div>
       <div class="toolbar" aria-label="월 선택과 지출 등록">
@@ -42,6 +42,31 @@
     <p class="notice" id="storage-error" role="alert" hidden></p>
 
     <div id="dashboard-view">
+      <section class="panel calendar-panel" aria-labelledby="calendar-heading">
+        <div class="calendar-layout">
+          <div class="calendar-main">
+            <div class="calendar-heading">
+              <h2 id="calendar-heading">월간 소비 캘린더</h2>
+              <button type="button" class="button" id="calendar-today">오늘로 이동</button>
+            </div>
+            <div class="calendar-weekdays" aria-hidden="true">
+              <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+            </div>
+            <div class="calendar-grid" id="calendar-grid" role="group" aria-labelledby="calendar-heading"></div>
+          </div>
+          <section class="day-panel" aria-labelledby="day-heading">
+            <div class="day-heading" aria-live="polite">
+              <h3 id="day-heading">선택 날짜</h3>
+              <p class="detail" id="day-count"></p>
+              <p class="day-total" id="day-total">—</p>
+            </div>
+            <button type="button" class="button primary" id="day-add" data-action="add" disabled>이 날짜에 지출 등록</button>
+            <ul class="expense-list" id="day-list"></ul>
+            <p class="empty" id="day-empty"></p>
+          </section>
+        </div>
+      </section>
+
       <section class="metrics" aria-label="월간 요약">
         <article class="panel metric">
           <h2>총지출</h2>
@@ -143,6 +168,13 @@
       </div>
     </form>
   </dialog>
+
+  <template id="calendar-cell">
+    <button class="calendar-day" type="button">
+      <span class="calendar-date"></span>
+      <span class="calendar-spend"></span>
+    </button>
+  </template>
 
   <template id="expense-row">
     <li class="expense-row">

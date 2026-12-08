@@ -137,6 +137,99 @@ a { color: inherit; }
 .text-link { border: 0; padding: 0; background: transparent; color: var(--accent); font-size: .85rem; font-weight: 750; text-decoration: none; }
 
 .panel { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); }
+.calendar-panel { margin-bottom: 1rem; padding: 1.25rem; }
+.calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.calendar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: .65rem;
+}
+.calendar-heading h2 { font-size: clamp(1.15rem, 3vw, 1.45rem); }
+.calendar-weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.calendar-weekdays span {
+  padding-block: .38rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 700;
+}
+.calendar-weekdays span:first-child { color: var(--danger); }
+.calendar-weekdays span:last-child { color: #3d5677; }
+.calendar-grid {
+  gap: 1px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--border);
+}
+.calendar-blank { background: #f5f8f5; }
+.calendar-day {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: .3rem;
+  min-width: 0;
+  min-height: 70px;
+  padding: .45rem;
+  border: 0;
+  color: var(--ink);
+  background: var(--paper);
+  text-align: left;
+}
+.calendar-grid > :first-child { border-start-start-radius: 11px; }
+.calendar-grid > :nth-child(7) { border-start-end-radius: 11px; }
+.calendar-grid > :nth-last-child(7) { border-end-start-radius: 11px; }
+.calendar-grid > :last-child { border-end-end-radius: 11px; }
+.calendar-day:hover { background: #f3f8f4; }
+.calendar-day[aria-pressed="true"] { background: var(--mint); box-shadow: inset 0 0 0 2px var(--accent); }
+.calendar-day:focus-visible { outline-offset: -3px; }
+.calendar-date {
+  display: grid;
+  min-width: 1.55rem;
+  min-height: 1.55rem;
+  place-items: center;
+  border-radius: 999px;
+  font-size: .875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-day[aria-current="date"] .calendar-date { color: #fff; background: var(--accent); }
+.calendar-spend {
+  max-width: 100%;
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.calendar-day[data-spent="true"] .calendar-spend { color: var(--accent-dark); font-weight: 700; }
+.day-panel {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #f7faf7;
+}
+.day-heading h3 { margin: 0 0 .2rem; font-size: 1.05rem; line-height: 1.35; }
+.day-heading .detail { font-size: .875rem; }
+.day-total {
+  margin-block: .6rem .85rem;
+  font-size: clamp(1.45rem, 4vw, 1.95rem);
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.day-panel > .button { width: 100%; }
+.day-panel .expense-row { grid-template-columns: auto minmax(0, 1fr) minmax(0, auto); gap: .4rem .55rem; }
+.day-panel .row-actions { grid-column: 2 / -1; justify-content: end; }
+.day-panel .empty { min-height: 0; padding: .9rem 0 0; text-align: left; place-items: start; }
 .metrics, .dashboard-grid { display: grid; gap: 1rem; }
 .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .metric { padding: 1.15rem 1.25rem; min-width: 0; }
@@ -264,6 +357,9 @@ fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:
 .notice { background: var(--danger-bg); border: 1px solid #eacfc8; border-radius: 10px; color: var(--danger); padding: .75rem .85rem; margin-bottom: .8rem; }
 dialog .notice { margin: 0; font-size: .86rem; }
 
+@media (max-width: 850px) {
+  .calendar-layout { grid-template-columns: 1fr; gap: 1rem; }
+}
 @media (max-width: 760px) {
   .shell { width: min(100% - 2rem, 1100px); }
   .dashboard-grid { grid-template-columns: 1fr; }
@@ -276,6 +372,10 @@ dialog .notice { margin: 0; font-size: .86rem; }
   .brand { font-size: 1.1rem; gap: .35rem; }
   .brand-mark { width: 29px; height: 29px; }
   .navigation a { font-size: .81rem; }
+  .calendar-panel { padding: .6rem; }
+  .calendar-day { min-height: 54px; padding: .3rem .15rem; justify-items: center; text-align: center; }
+  .calendar-weekdays span, .calendar-date { font-size: .875rem; }
+  .calendar-spend { font-size: .75rem; }
   .metrics { grid-template-columns: 1fr 1fr; gap: .55rem; }
   .metric.balance { grid-column: 1 / -1; }
   .dashboard-panel, .budget-panel, .ledger { padding: .9rem; }

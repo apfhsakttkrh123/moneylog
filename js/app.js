@@ -2,6 +2,7 @@ import {
   categories, filterExpenses, formatPercent, formatWon, isAmount, isDate, isMonth,
   localDate, monthlyExpenses, offsetMonth, summarize,
 } from "./summary.js";
+import { calendarDays, dailyTotals, dateLabel } from "./calendar.js";
 import { loadData, saveData, StorageConflict, STORAGE_KEY } from "./storage.js";
 
 const byId = id => document.getElementById(id);
@@ -19,14 +20,20 @@ const cancelButton = byId("cancel-editor");
 const editorError = byId("editor-error");
 const dashboard = byId("dashboard-view");
 const ledger = byId("expenses-view");
+const calendar = byId("calendar-grid");
+const dayList = byId("day-list");
+const dayAdd = byId("day-add");
 const budgetButton = document.querySelector("[data-action='budget']");
 const addButtons = document.querySelectorAll("[data-action='add']");
 const navigation = document.querySelectorAll(".navigation a");
 const RECENT_LIMIT = 5;
 
-let selectedMonth = localDate().slice(0, 7);
+let today = localDate();
+let selectedDate = today;
+let selectedMonth = selectedDate.slice(0, 7);
 let snapshot = null;
 let monthExpenses = [];
+let monthDayTotals = new Map();
 let editor = null;
 let saving = false;
 let storageRefreshPending = false;
@@ -103,6 +110,50 @@ function renderList() {
   byId("list-empty").querySelector("button").hidden = !snapshot || hasFilter;
 }
 
+function markSelectedDate(button) {
+  const selected = button.dataset.date === selectedDate;
+  button.setAttribute("aria-pressed", String(selected));
+  button.tabIndex = selected ? 0 : -1;
+}
+
+function renderCalendar() {
+  const restoreFocus = calendar.contains(document.activeElement);
+  setText("calendar-heading", monthLabel(selectedMonth) + " 소비 캘린더");
+  const days = calendarDays(selectedMonth).map(date => {
+    if (!date) {
+      const blank = document.createElement("div");
+      blank.className = "calendar-blank";
+      blank.setAttribute("aria-hidden", "true");
+      return blank;
+    }
+
+    const button = byId("calendar-cell").content.firstElementChild.cloneNode(true);
+    const amount = monthDayTotals.get(date) ?? 0n;
+    button.dataset.date = date;
+    button.dataset.spent = String(amount > 0n);
+    button.querySelector(".calendar-date").textContent = Number(date.slice(-2));
+    button.querySelector(".calendar-spend").textContent = amount > 0n ? formatWon(amount) : "";
+    button.setAttribute("aria-label", dateLabel(date) + ", " + (snapshot ? formatWon(amount) : "지출 조회 불가"));
+    if (date === today) button.setAttribute("aria-current", "date");
+    markSelectedDate(button);
+    return button;
+  });
+  calendar.replaceChildren(...days);
+  if (restoreFocus) calendar.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+}
+
+function renderDay() {
+  const entries = monthExpenses.filter(expense => expense.date === selectedDate);
+  const label = dateLabel(selectedDate);
+  setText("day-heading", label);
+  setText("day-count", snapshot ? "지출 " + entries.length + "건" : "지출을 불러올 수 없습니다.");
+  setText("day-total", snapshot ? formatWon(monthDayTotals.get(selectedDate) ?? 0n) : "—");
+  dayAdd.setAttribute("aria-label", label + " 지출 등록");
+  dayList.replaceChildren(...entries.map(expense => expenseRow(expense, true)));
+  byId("day-empty").hidden = !snapshot || entries.length !== 0;
+  setText("day-empty", "이날 등록된 지출이 없습니다.");
+}
+
 function renderDashboard() {
   const budget = snapshot?.data.budgets[selectedMonth];
   const summary = summarize(monthExpenses, budget);
@@ -138,10 +189,14 @@ function renderDashboard() {
 
 function renderMonth() {
   monthInput.value = selectedMonth;
-  setText("month-caption", monthLabel(selectedMonth));
+  byId("today-caption").dateTime = today;
+  setText("today-caption", dateLabel(today));
   byId("previous-month").disabled = offsetMonth(selectedMonth, -1) === selectedMonth;
   byId("next-month").disabled = offsetMonth(selectedMonth, 1) === selectedMonth;
   monthExpenses = snapshot ? monthlyExpenses(snapshot.data.expenses, selectedMonth) : [];
+  monthDayTotals = dailyTotals(monthExpenses);
+  renderCalendar();
+  renderDay();
   renderDashboard();
   renderList();
 }
@@ -175,14 +230,57 @@ window.addEventListener("storage", event => {
   else refreshStorage();
 });
 
+function selectDate(date) {
+  selectedDate = date;
+  selectedMonth = date.slice(0, 7);
+}
+
 function changeMonth(value) {
-  if (isMonth(value)) selectedMonth = value;
+  if (!isMonth(value) || value === selectedMonth) return;
+  selectDate(today.startsWith(value) ? today : value + "-01");
   renderMonth();
 }
 
-monthInput.addEventListener("change", () => {
-  if (isMonth(monthInput.value)) changeMonth(monthInput.value);
+function syncToday() {
+  const current = localDate();
+  if (current === today) return;
+  if (selectedDate === today && !dialog.open) selectDate(current);
+  today = current;
+  renderMonth();
+}
+
+window.addEventListener("focus", syncToday);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) syncToday();
 });
+window.setInterval(syncToday, 60_000);
+
+calendar.addEventListener("click", event => {
+  const button = event.target.closest(".calendar-day");
+  if (!button || selectedDate === button.dataset.date) return;
+  selectDate(button.dataset.date);
+  for (const dateButton of calendar.querySelectorAll(".calendar-day")) markSelectedDate(dateButton);
+  renderDay();
+});
+
+calendar.addEventListener("keydown", event => {
+  const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+  if (!Object.hasOwn(offsets, event.key) || !event.target.matches(".calendar-day")) return;
+  event.preventDefault();
+  const days = Array.from(calendar.querySelectorAll(".calendar-day"));
+  const index = days.indexOf(event.target) + offsets[event.key];
+  const next = days[index];
+  if (!next) return;
+  next.click();
+  next.focus();
+});
+
+byId("calendar-today").addEventListener("click", () => {
+  today = localDate();
+  selectDate(today);
+  renderMonth();
+});
+monthInput.addEventListener("change", () => changeMonth(monthInput.value));
 monthInput.addEventListener("blur", () => { monthInput.value = selectedMonth; });
 byId("previous-month").addEventListener("click", () => changeMonth(offsetMonth(selectedMonth, -1)));
 byId("next-month").addEventListener("click", () => changeMonth(offsetMonth(selectedMonth, 1)));
@@ -210,9 +308,7 @@ function openEditor(action, expense, trigger) {
   saveButton.classList.toggle("primary", !isDelete);
 
   if (isExpense) {
-    const today = localDate();
-    const defaultDate = today.startsWith(selectedMonth) ? today : selectedMonth + "-01";
-    fields.date.value = expense?.date ?? defaultDate;
+    fields.date.value = expense?.date ?? selectedDate;
     fields.title.value = expense?.title ?? "";
     fields.category.value = expense?.category ?? "";
     fields.amount.value = expense?.amount ?? "";
@@ -247,11 +343,13 @@ dialog.addEventListener("close", () => {
   const { trigger, savedExpenseId } = editor ?? {};
   editor = null;
   if (storageRefreshPending) refreshStorage();
-  const savedRowButton = !ledger.hidden && savedExpenseId
-    ? Array.from(ledger.querySelectorAll('[data-action="edit"]')).find(button => button.dataset.id === savedExpenseId) : null;
+  const visibleList = ledger.hidden ? dayList : ledger;
+  const savedRowButton = savedExpenseId
+    ? Array.from(visibleList.querySelectorAll('[data-action="edit"]')).find(button => button.dataset.id === savedExpenseId) : null;
   if (savedRowButton) savedRowButton.focus();
   else if (trigger?.isConnected && !trigger.closest("[hidden]")) trigger.focus();
   else if (!ledger.hidden) searchInput.focus();
+  else if (!dayAdd.disabled) dayAdd.focus();
   else navigation[0].focus();
 });
 
@@ -314,16 +412,12 @@ form.addEventListener("submit", async event => {
     const raw = await saveData(snapshot.raw, data);
     snapshot = { raw, data };
     if (entry) {
-      selectedMonth = entry.date.slice(0, 7);
+      selectDate(entry.date);
       searchInput.value = "";
       categoryFilter.value = "";
       editor.savedExpenseId = entry.id;
     }
     renderMonth();
-    if (entry && !dashboard.hidden && !monthExpenses.slice(0, RECENT_LIMIT).includes(entry)) {
-      window.history.pushState(null, "", "#expenses");
-      showPage();
-    }
     dialog.close();
     const messages = { add: "지출을 등록했습니다.", edit: "지출을 수정했습니다.",
       delete: "지출을 삭제했습니다.", budget: "월 예산을 저장했습니다." };
