@@ -2,7 +2,7 @@ import {
   categories, filterExpenses, formatPercent, formatWon, isAmount, isDate, isMonth,
   localDate, monthlyExpenses, offsetMonth, summarize,
 } from "./summary.js";
-import { calendarDays, dailyTotals, dateLabel } from "./calendar.js";
+import { calendarDays, dailyTotals, dateLabel } from "./calendar.js?v=20261208-2";
 import { loadData, saveData, StorageConflict, STORAGE_KEY } from "./storage.js";
 
 const byId = id => document.getElementById(id);
@@ -129,11 +129,12 @@ function renderCalendar() {
 
     const button = byId("calendar-cell").content.firstElementChild.cloneNode(true);
     const amount = monthDayTotals.get(date) ?? 0n;
+    const spend = snapshot ? formatWon(amount) : "—";
     button.dataset.date = date;
     button.dataset.spent = String(amount > 0n);
     button.querySelector(".calendar-date").textContent = Number(date.slice(-2));
-    button.querySelector(".calendar-spend").textContent = amount > 0n ? formatWon(amount) : "";
-    button.setAttribute("aria-label", dateLabel(date) + ", " + (snapshot ? formatWon(amount) : "지출 조회 불가"));
+    button.querySelector(".calendar-spend").textContent = spend;
+    button.setAttribute("aria-label", dateLabel(date) + ", " + (snapshot ? spend : "지출 조회 불가"));
     if (date === today) button.setAttribute("aria-current", "date");
     markSelectedDate(button);
     return button;

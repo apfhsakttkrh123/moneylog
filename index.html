@@ -6,8 +6,13 @@
   <meta name="theme-color" content="#f3f6f3">
   <meta name="description" content="일상 지출을 기록하고 월별 소비와 남은 예산을 확인하는 개인 소비 관리 웹사이트">
   <title>MoneyLog · 개인 소비 관리</title>
-  <link rel="stylesheet" href="./css/style.css">
-  <script type="module" src="./js/app.js"></script>
+  <link rel="stylesheet" href="./css/style.css?v=20261208-2">
+  <script type="module">
+    import("./js/app.js?v=20261208-2").catch(error => {
+      document.getElementById("app-load-error").hidden = false;
+      console.error(error);
+    });
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -39,6 +44,7 @@
       </div>
     </div>
 
+    <p class="notice" id="app-load-error" role="alert" hidden>화면을 불러오지 못했습니다. 페이지를 새로고침해 주세요.</p>
     <p class="notice" id="storage-error" role="alert" hidden></p>
 
     <div id="dashboard-view">
@@ -55,12 +61,13 @@
             <div class="calendar-grid" id="calendar-grid" role="group" aria-labelledby="calendar-heading"></div>
           </div>
           <section class="day-panel" aria-labelledby="day-heading">
-            <div class="day-heading" aria-live="polite">
-              <h3 id="day-heading">선택 날짜</h3>
-              <p class="detail" id="day-count"></p>
-              <p class="day-total" id="day-total">—</p>
+            <div class="panel-heading">
+              <div class="day-heading" aria-live="polite">
+                <h3 id="day-heading">선택 날짜</h3>
+                <p class="detail"><span id="day-count"></span> <strong class="day-total" id="day-total">—</strong></p>
+              </div>
+              <button type="button" class="button primary" id="day-add" data-action="add" disabled>이 날짜에 지출 등록</button>
             </div>
-            <button type="button" class="button primary" id="day-add" data-action="add" disabled>이 날짜에 지출 등록</button>
             <ul class="expense-list" id="day-list"></ul>
             <p class="empty" id="day-empty"></p>
           </section>
