@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#f3f6f3">
   <meta name="description" content="일상 지출을 기록하고 월별 소비와 남은 예산을 확인하는 개인 소비 관리 웹사이트">
   <title>MoneyLog · 개인 소비 관리</title>
-  <link rel="stylesheet" href="./css/style.css?v=20261208-2">
+  <link rel="stylesheet" href="./css/style.css?v=20261208-3">
   <script type="module">
-    import("./js/app.js?v=20261208-2").catch(error => {
+    import("./js/app.js?v=20261208-3").catch(error => {
       document.getElementById("app-load-error").hidden = false;
       console.error(error);
     });
@@ -62,13 +62,14 @@
           </div>
           <section class="day-panel" aria-labelledby="day-heading">
             <div class="panel-heading">
-              <div class="day-heading" aria-live="polite">
-                <h3 id="day-heading">선택 날짜</h3>
-                <p class="detail"><span id="day-count"></span> <strong class="day-total" id="day-total">—</strong></p>
+              <div class="day-heading">
+                <h3 id="day-heading">지출 내역</h3>
+                <p class="detail day-date" aria-live="polite"><time id="day-date"></time></p>
               </div>
-              <button type="button" class="button primary" id="day-add" data-action="add" disabled>이 날짜에 지출 등록</button>
+              <button type="button" class="button primary" id="day-add" data-action="add" disabled><span aria-hidden="true">＋</span> 추가</button>
             </div>
-            <ul class="expense-list" id="day-list"></ul>
+            <p class="day-summary" aria-live="polite"><span class="detail" id="day-count"></span> <strong class="day-total" id="day-total">—</strong></p>
+            <ul class="expense-list" id="day-list" aria-label="선택 날짜의 지출"></ul>
             <p class="empty" id="day-empty"></p>
           </section>
         </div>

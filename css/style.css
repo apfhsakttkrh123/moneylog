@@ -140,9 +140,11 @@ a { color: inherit; }
 .calendar-panel { margin-bottom: 1rem; padding: 1.25rem; }
 .calendar-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: .9rem;
+  grid-template-columns: minmax(0, 1.85fr) minmax(17rem, 1fr);
+  gap: 1rem;
+  align-items: start;
 }
+.calendar-main { min-width: 0; }
 .calendar-heading {
   display: flex;
   align-items: center;
@@ -216,15 +218,32 @@ a { color: inherit; }
   background: #f7faf7;
 }
 .day-heading h3 { margin: 0 0 .2rem; font-size: 1.05rem; line-height: 1.35; }
-.day-heading .detail { display: flex; align-items: baseline; flex-wrap: wrap; gap: .45rem; font-size: .875rem; }
+.day-date { font-size: .875rem; overflow-wrap: anywhere; }
+.day-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .2rem .75rem;
+  margin-top: .85rem;
+  padding-block: .75rem;
+  border-block: 1px solid var(--border);
+}
 .day-total {
+  min-width: 0;
   color: var(--ink);
-  font-size: clamp(1.25rem, 4vw, 1.65rem);
+  font-size: clamp(1.15rem, 2.5vw, 1.4rem);
   font-weight: 800;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+.day-panel .expense-list:not(:empty) { margin-top: 0; }
+.day-panel .expense-row {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, .85fr);
+  gap: .4rem .55rem;
+}
+.day-panel .row-actions { grid-column: 2 / -1; justify-content: flex-end; }
 .day-panel .empty { min-height: 0; padding: .9rem 0 0; text-align: left; place-items: start; }
 .metrics, .dashboard-grid { display: grid; gap: 1rem; }
 .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -353,6 +372,9 @@ fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:
 .notice { background: var(--danger-bg); border: 1px solid #eacfc8; border-radius: 10px; color: var(--danger); padding: .75rem .85rem; margin-bottom: .8rem; }
 dialog .notice { margin: 0; font-size: .86rem; }
 
+@media (max-width: 800px) {
+  .calendar-layout { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 760px) {
   .shell { width: min(100% - 2rem, 1100px); }
   .dashboard-grid { grid-template-columns: 1fr; }

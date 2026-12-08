@@ -2,7 +2,7 @@ import {
   categories, filterExpenses, formatPercent, formatWon, isAmount, isDate, isMonth,
   localDate, monthlyExpenses, offsetMonth, summarize,
 } from "./summary.js";
-import { calendarDays, dailyTotals, dateLabel } from "./calendar.js?v=20261208-2";
+import { calendarDays, dailyTotals, dateLabel } from "./calendar.js?v=20261208-3";
 import { loadData, saveData, StorageConflict, STORAGE_KEY } from "./storage.js";
 
 const byId = id => document.getElementById(id);
@@ -146,10 +146,11 @@ function renderCalendar() {
 function renderDay() {
   const entries = monthExpenses.filter(expense => expense.date === selectedDate);
   const label = dateLabel(selectedDate);
-  setText("day-heading", label);
+  byId("day-date").dateTime = selectedDate;
+  setText("day-date", label);
   setText("day-count", snapshot ? "지출 " + entries.length + "건" : "지출을 불러올 수 없습니다.");
   setText("day-total", snapshot ? formatWon(monthDayTotals.get(selectedDate) ?? 0n) : "—");
-  dayAdd.setAttribute("aria-label", label + " 지출 등록");
+  dayAdd.setAttribute("aria-label", label + " 지출 추가");
   dayList.replaceChildren(...entries.map(expense => expenseRow(expense, true)));
   byId("day-empty").hidden = !snapshot || entries.length !== 0;
   setText("day-empty", "이날 등록된 지출이 없습니다.");
