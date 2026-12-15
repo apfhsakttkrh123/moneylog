@@ -402,3 +402,11 @@ dialog .notice { margin: 0; font-size: .86rem; }
   .month-step, .button.compact, button.text-link { min-height: 44px; min-width: 44px; }
   input, select, textarea, .month-picker input { font-size: 1rem; }
 }
+
+/* Fixed bills and prior-month comparison */
+.insights-grid { margin-block: 1rem; }
+#bill-available { color: var(--accent-dark); }
+#bill-list .expense-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+#bill-list .row-actions { grid-column: 2 / -1; justify-content: flex-end; flex-wrap: wrap; }
+#comparison-list { padding-inline-start: 1.25rem; line-height: 1.7; }
+#day-bills { overflow-wrap: anywhere; }

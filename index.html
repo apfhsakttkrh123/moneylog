@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#f3f6f3">
   <meta name="description" content="일상 지출을 기록하고 월별 소비와 남은 예산을 확인하는 개인 소비 관리 웹사이트">
   <title>MoneyLog · 개인 소비 관리</title>
-  <link rel="stylesheet" href="./css/style.css?v=20261208-3">
+  <link rel="stylesheet" href="./css/style.css?v=20261215-insights">
   <script type="module">
-    import("./js/app.js?v=20261215-purchase").catch(error => {
+    import("./js/app.js?v=20261215-insights").catch(error => {
       document.getElementById("app-load-error").hidden = false;
       console.error(error);
     });
@@ -50,7 +50,7 @@
     <div id="dashboard-view">
       <details class="panel budget-panel">
         <summary><strong>구매 시뮬레이터 · 이거 사도 될까?</strong></summary>
-        <p class="detail">구매 전에 남은 생활비를 비교해 보세요. 실제 지출에 저장되지 않습니다.</p>
+        <p class="detail">미납 고정비를 빼고, 구매 전후의 하루 생활비를 비교해 보세요. 실제 지출에 저장되지 않습니다.</p>
         <p><label for="purchase-price">구매 예정 금액 (원)</label>
           <input id="purchase-price" type="number" inputmode="numeric" min="1" max="9007199254740991" step="1" placeholder="예: 129000"></p>
         <div role="status" aria-atomic="true">
@@ -58,6 +58,24 @@
           <p id="purchase-balance" class="detail"></p>
         </div>
       </details>
+      <div class="dashboard-grid insights-grid" aria-label="예산과 소비 분석">
+        <section class="panel dashboard-panel" aria-labelledby="bill-heading">
+          <div class="panel-heading">
+            <h2 id="bill-heading">고정비 빼고 쓸 돈</h2>
+            <button class="button compact" type="button" id="bill-add" data-action="bill-add" disabled>고정비 추가</button>
+          </div>
+          <p class="amount" id="bill-available">—</p>
+          <p class="detail" id="bill-formula"></p>
+          <ul id="bill-list" class="expense-list" aria-label="이 달의 미납 고정비"></ul>
+          <p class="empty" id="bill-empty">이 달에 등록된 미납 고정비가 없습니다.</p>
+        </section>
+        <section class="panel dashboard-panel" aria-labelledby="comparison-heading">
+          <div class="panel-heading"><h2 id="comparison-heading">지난달 대비 지출 분석</h2></div>
+          <p class="detail" id="comparison-period"></p>
+          <p><strong id="comparison-total"></strong></p>
+          <ul id="comparison-list" aria-label="카테고리별 지출 증감"></ul>
+        </section>
+      </div>
       <section class="panel calendar-panel" aria-labelledby="calendar-heading">
         <div class="calendar-layout">
           <div class="calendar-main">
@@ -79,6 +97,7 @@
               <button type="button" class="button primary" id="day-add" data-action="add" disabled><span aria-hidden="true">＋</span> 추가</button>
             </div>
             <p class="day-summary" aria-live="polite"><span class="detail" id="day-count"></span> <strong class="day-total" id="day-total">—</strong></p>
+            <p class="detail" id="day-bills" hidden></p>
             <ul class="expense-list" id="day-list" aria-label="선택 날짜의 지출"></ul>
             <p class="empty" id="day-empty"></p>
           </section>
@@ -154,7 +173,7 @@
       </div>
     </section>
 
-    <footer class="footer">지출과 예산은 이 브라우저에 저장됩니다.</footer>
+    <footer class="footer">지출, 예산, 미납 고정비는 이 브라우저에 저장됩니다.</footer>
   </main>
 
   <p id="announcement" class="sr-only" role="status"></p>
@@ -164,10 +183,11 @@
       <h2 id="editor-title">지출 등록</h2>
       <p class="detail" id="editor-month" hidden></p>
       <p id="delete-message" hidden></p>
+      <p id="editor-bill-note" class="detail" hidden>저장하면 미납 목록에서 빠지고, 선택한 실제 납부일의 지출로 한 번만 기록됩니다.</p>
 
       <fieldset id="expense-fields">
-        <label>지출일 <input name="date" type="date" min="0001-01-01" max="9999-12-31" required></label>
-        <label>지출명 <input name="title" type="text" maxlength="60" required></label>
+        <label><span id="editor-date-label">지출일</span> <input name="date" type="date" min="0001-01-01" max="9999-12-31" required></label>
+        <label><span id="editor-name-label">지출명</span> <input name="title" type="text" maxlength="60" required></label>
         <label>카테고리 <select name="category" required><option value="">선택</option></select></label>
         <label>금액 (원) <input name="amount" type="number" min="1" max="9007199254740991" step="1" inputmode="numeric" required></label>
         <label class="full-width"><span>메모 <span class="detail">(선택)</span></span>

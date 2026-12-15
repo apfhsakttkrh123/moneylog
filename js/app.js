@@ -3,7 +3,8 @@ import {
   localDate, monthlyExpenses, offsetMonth, summarize,
 } from "./summary.js";
 import { calendarDays, dailyTotals, dateLabel } from "./calendar.js?v=20261208-3";
-import { loadData, saveData, StorageConflict, STORAGE_KEY } from "./storage.js";
+import { loadData, saveData, StorageConflict, STORAGE_KEY } from "./storage.js?v=20261215-insights";
+import { compareSpending, recordBillPayment, remainingAfterBills, monthEndDay } from "./insights.js?v=20261215-insights";
 
 const byId = id => document.getElementById(id);
 const monthInput = byId("month");
@@ -33,6 +34,7 @@ let selectedDate = today;
 let selectedMonth = selectedDate.slice(0, 7);
 let snapshot = null;
 let monthExpenses = [];
+let monthBills = [];
 let monthDayTotals = new Map();
 let editor = null;
 let saving = false;
@@ -49,7 +51,7 @@ function refreshStorage() {
     warning.textContent = "저장된 데이터를 읽을 수 없습니다. 브라우저의 사이트 저장 설정을 확인하고 새로고침해 주세요. 저장된 데이터는 그대로 유지됩니다.";
     warning.hidden = false;
   }
-  for (const button of [...addButtons, budgetButton]) button.disabled = !snapshot;
+  for (const button of [...addButtons, budgetButton, byId("bill-add")]) button.disabled = !snapshot;
   renderMonth();
 }
 
@@ -134,7 +136,10 @@ function renderCalendar() {
     button.dataset.spent = String(amount > 0n);
     button.querySelector(".calendar-date").textContent = Number(date.slice(-2));
     button.querySelector(".calendar-spend").textContent = spend;
-    button.setAttribute("aria-label", dateLabel(date) + ", " + (snapshot ? spend : "지출 조회 불가"));
+    const dueCount = monthBills.filter(bill => bill.date === date).length;
+    button.querySelector(".calendar-date").textContent += dueCount ? " ·" : "";
+    button.setAttribute("aria-label", dateLabel(date) + ", " + (snapshot ? spend : "지출 조회 불가")
+      + (dueCount ? ", 고정비 예정 " + dueCount + "건" : ""));
     if (date === today) button.setAttribute("aria-current", "date");
     markSelectedDate(button);
     return button;
@@ -154,12 +159,14 @@ function renderDay() {
   dayList.replaceChildren(...entries.map(expense => expenseRow(expense, true)));
   byId("day-empty").hidden = !snapshot || entries.length !== 0;
   setText("day-empty", "이날 등록된 지출이 없습니다.");
+  const due = monthBills.filter(bill => bill.date === selectedDate);
+  byId("day-bills").hidden = due.length === 0;
+  setText("day-bills", due.length ? "납부 예정: " + due.map(bill => bill.title + " " + formatWon(bill.amount)).join(" · ") : "");
 }
 
 // A hypothetical purchase never calls saveData or changes the ledger.
 function estimatePurchase(balance, price, date) {
-  const [year, month, day] = date.split("-").map(Number);
-  const days = new Date(year, month, 0).getDate() - day + 1;
+  const days = monthEndDay(date.slice(0, 7)) - Number(date.slice(-2)) + 1;
   const after = balance - price;
   const daily = amount => amount > 0n ? amount / BigInt(days) : 0n;
   return { days, after, beforePerDay: daily(balance), afterPerDay: daily(after) };
@@ -184,14 +191,65 @@ function renderPurchaseSimulator(balance) {
   setText("purchase-result", "하루에 쓸 수 있는 금액: " + formatWon(beforePerDay)
     + " → " + formatWon(afterPerDay) + " (오늘 포함 월말까지 " + days + "일)");
   setText("purchase-balance", after < 0n
-    ? "구매 후 예산 " + formatWon(-after) + " 초과"
-    : "구매 후 잔여 예산 " + formatWon(after));
+    ? "구매하면 고정비 반영 후 예산에서 " + formatWon(-after) + " 부족"
+    : "구매 후 자유 생활비 " + formatWon(after));
+}
+
+function billRow(bill) {
+  const row = expenseRow(bill, true);
+  const actions = row.querySelector(".row-actions");
+  actions.querySelector('[data-action="edit"]').dataset.action = "bill-edit";
+  actions.querySelector('[data-action="delete"]').dataset.action = "bill-delete";
+  const pay = document.createElement("button");
+  pay.type = "button";
+  pay.className = "button compact";
+  pay.dataset.action = "bill-pay";
+  pay.dataset.id = bill.id;
+  pay.textContent = "납부 기록";
+  pay.setAttribute("aria-label", bill.title + " 납부 기록");
+  actions.prepend(pay);
+  return row;
+}
+
+function renderBills(balance) {
+  const { reserved, available } = remainingAfterBills(balance, monthBills);
+  setText("bill-formula", !snapshot ? "저장된 내역을 불러올 수 없습니다."
+    : "미납 고정비 " + formatWon(reserved) + (available === null ? " · 월 예산을 설정하면 자유 생활비가 표시됩니다."
+      : " · 잔여 예산 " + formatWon(balance) + "에서 차감"));
+  setText("bill-available", available === null ? "—"
+    : available < 0n ? formatWon(-available) + " 부족" : formatWon(available));
+  byId("bill-list").replaceChildren(...monthBills.map(billRow));
+  byId("bill-empty").hidden = !snapshot || monthBills.length !== 0;
+  return available;
+}
+
+function renderComparison() {
+  const result = snapshot ? compareSpending(snapshot.data.expenses, selectedMonth, today) : null;
+  const list = byId("comparison-list");
+  list.replaceChildren();
+  if (!result) {
+    setText("comparison-period", !snapshot ? "저장된 내역을 불러올 수 없습니다." : "비교할 수 있는 지난달 또는 지출 기간이 없습니다.");
+    setText("comparison-total", "");
+    return;
+  }
+  const { previous, day, total, before, delta, byCategory } = result;
+  setText("comparison-period", monthLabel(selectedMonth) + " vs " + monthLabel(previous)
+    + (day ? " · 양쪽 모두 1~" + day + "일" : " · 각 월 전체"));
+  const change = n => n === 0n ? "변화 없음" : formatWon(n < 0n ? -n : n) + (n > 0n ? " 더 지출" : " 덜 지출");
+  setText("comparison-total", total === 0n && before === 0n ? "두 기간 모두 등록된 지출이 없습니다."
+    : change(delta) + " · " + formatWon(before) + " → " + formatWon(total));
+  for (const { key, delta } of byCategory) {
+    const li = document.createElement("li");
+    li.textContent = categories[key] + ": " + change(delta);
+    list.append(li);
+  }
 }
 
 function renderDashboard() {
   const budget = snapshot?.data.budgets[selectedMonth];
   const summary = summarize(monthExpenses, budget);
-  renderPurchaseSimulator(summary.balance);
+  renderPurchaseSimulator(renderBills(summary.balance));
+  renderComparison();
   const hasBudget = summary.balance !== null;
   const exceeded = hasBudget && summary.balance < 0n;
 
@@ -201,7 +259,7 @@ function renderDashboard() {
   setText("budget-detail", monthLabel(selectedMonth) + " 예산");
   setText("balance-amount", hasBudget ? formatWon(exceeded ? -summary.balance : summary.balance) : "—");
   setText("balance-detail", exceeded ? "예산 초과" : summary.balance === 0n ? "예산 소진" :
-    hasBudget ? "이번 달 사용 가능한 금액" : snapshot ? "월 예산을 설정해 주세요." : "예산을 불러올 수 없습니다.");
+    hasBudget ? "고정비 차감 전 잔여 예산" : snapshot ? "월 예산을 설정해 주세요." : "예산을 불러올 수 없습니다.");
   byId("balance-amount").closest(".metric").classList.toggle("over-budget", exceeded);
   budgetButton.textContent = hasBudget ? "예산 수정" : "예산 설정";
 
@@ -229,6 +287,8 @@ function renderMonth() {
   byId("previous-month").disabled = offsetMonth(selectedMonth, -1) === selectedMonth;
   byId("next-month").disabled = offsetMonth(selectedMonth, 1) === selectedMonth;
   monthExpenses = snapshot ? monthlyExpenses(snapshot.data.expenses, selectedMonth) : [];
+  monthBills = snapshot ? (snapshot.data.bills ?? []).filter(bill => bill.date.startsWith(selectedMonth))
+    .sort((a, b) => a.date.localeCompare(b.date)) : [];
   monthDayTotals = dailyTotals(monthExpenses);
   renderCalendar();
   renderDay();
@@ -322,12 +382,15 @@ byId("next-month").addEventListener("click", () => changeMonth(offsetMonth(selec
 searchInput.addEventListener("input", renderList);
 categoryFilter.addEventListener("change", renderList);
 
-const editorTitles = { add: "지출 등록", edit: "지출 수정", delete: "지출 삭제", budget: "월 예산 설정" };
+const editorTitles = { add: "지출 등록", edit: "지출 수정", delete: "지출 삭제", budget: "월 예산 설정",
+  "bill-add": "고정비 예정 등록", "bill-edit": "고정비 예정 수정", "bill-delete": "고정비 예정 삭제", "bill-pay": "납부한 고정비를 지출로 기록" };
 
 function openEditor(action, expense, trigger) {
-  const isExpense = action === "add" || action === "edit";
+  const billEditor = ["bill-add", "bill-edit"].includes(action);
+  const payingBill = action === "bill-pay";
+  const isExpense = action === "add" || action === "edit" || billEditor || payingBill;
   const isBudget = action === "budget";
-  const isDelete = action === "delete";
+  const isDelete = action === "delete" || action === "bill-delete";
   editor = { action, expense, month: selectedMonth, trigger };
   form.reset();
   editorError.hidden = true;
@@ -335,6 +398,9 @@ function openEditor(action, expense, trigger) {
   expenseFields.hidden = expenseFields.disabled = !isExpense;
   budgetFields.hidden = budgetFields.disabled = !isBudget;
   setText("editor-title", editorTitles[action]);
+  setText("editor-date-label", billEditor ? "납부 예정일" : payingBill ? "실제 납부일" : "지출일");
+  setText("editor-name-label", billEditor || payingBill ? "고정비명" : "지출명");
+  byId("editor-bill-note").hidden = !payingBill;
   setText("editor-month", monthLabel(selectedMonth));
   byId("editor-month").hidden = !isBudget;
   byId("delete-message").hidden = !isDelete;
@@ -343,15 +409,15 @@ function openEditor(action, expense, trigger) {
   saveButton.classList.toggle("primary", !isDelete);
 
   if (isExpense) {
-    fields.date.value = expense?.date ?? selectedDate;
+    fields.date.value = payingBill && selectedMonth === today.slice(0, 7) ? today : (expense?.date ?? selectedDate);
     fields.title.value = expense?.title ?? "";
-    fields.category.value = expense?.category ?? "";
+    fields.category.value = expense?.category ?? (billEditor ? "daily" : "");
     fields.amount.value = expense?.amount ?? "";
     fields.memo.value = expense?.memo ?? "";
   } else if (isBudget) {
     fields.budget.value = snapshot.data.budgets[selectedMonth] ?? "";
   } else {
-    setText("delete-message", "‘" + expense.title + "’ 지출을 삭제하시겠어요?");
+    setText("delete-message", "‘" + expense.title + "’ " + (action === "bill-delete" ? "고정비 예정 기록" : "지출") + "을 삭제하시겠어요?");
   }
 
   dialog.showModal();
@@ -364,8 +430,9 @@ document.addEventListener("click", event => {
   const button = event.target.closest("button[data-action]");
   if (!button || button.disabled || !snapshot || dialog.open) return;
   const action = button.dataset.action;
-  const expense = monthExpenses.find(item => item.id === button.dataset.id);
-  if ((action === "edit" || action === "delete") && !expense) return;
+  if (!Object.hasOwn(editorTitles, action)) return;
+  const expense = (action.startsWith("bill-") ? monthBills : monthExpenses).find(item => item.id === button.dataset.id);
+  if (["edit", "delete", "bill-edit", "bill-delete", "bill-pay"].includes(action) && !expense) return;
   openEditor(action, expense, button);
 });
 
@@ -405,6 +472,8 @@ function nextData(action, expense, month) {
     return { data: { ...data, budgets: { ...data.budgets, [month]: budget } } };
   }
 
+  if (action === "bill-delete") return { data: { ...data, bills: data.bills.filter(item => item.id !== expense.id) } };
+
   if (action === "delete") {
     return { data: { ...data, expenses: data.expenses.filter(item => item.id !== expense.id) } };
   }
@@ -426,7 +495,19 @@ function nextData(action, expense, month) {
     return null;
   }
 
-  const entry = { id: expense?.id ?? crypto.randomUUID(), date, title, category, amount, memo: fields.memo.value.trim() };
+  const entry = { id: action === "bill-pay" ? crypto.randomUUID() : expense?.id ?? crypto.randomUUID(), date, title, category, amount, memo: fields.memo.value.trim() };
+  if (action === "bill-pay") {
+    if (date > localDate()) {
+      showEditorError("실제 납부일은 오늘 이후로 선택할 수 없습니다.", fields.date);
+      return null;
+    }
+    const next = recordBillPayment(data, expense, entry);
+    return next ? { data: next, entry } : null;
+  }
+  if (action === "bill-add" || action === "bill-edit") {
+    const bills = expense ? data.bills.map(item => item.id === expense.id ? entry : item) : [entry, ...(data.bills ?? [])];
+    return { data: { ...data, bills }, focusDate: entry.date };
+  }
   const expenses = expense
     ? data.expenses.map(item => item.id === expense.id ? entry : item)
     : [entry, ...data.expenses];
@@ -442,10 +523,11 @@ form.addEventListener("submit", async event => {
   try {
     const change = nextData(action, expense, month);
     if (!change) return;
-    const { data, entry } = change;
+    const { data, entry, focusDate } = change;
     expenseFields.disabled = budgetFields.disabled = true;
     const raw = await saveData(snapshot.raw, data);
     snapshot = { raw, data };
+    if (focusDate) selectDate(focusDate);
     if (entry) {
       selectDate(entry.date);
       searchInput.value = "";
@@ -455,7 +537,9 @@ form.addEventListener("submit", async event => {
     renderMonth();
     dialog.close();
     const messages = { add: "지출을 등록했습니다.", edit: "지출을 수정했습니다.",
-      delete: "지출을 삭제했습니다.", budget: "월 예산을 저장했습니다." };
+      delete: "지출을 삭제했습니다.", budget: "월 예산을 저장했습니다.",
+      "bill-add": "고정비 예정을 등록했습니다.", "bill-edit": "고정비 예정을 수정했습니다.",
+      "bill-delete": "고정비 예정을 삭제했습니다.", "bill-pay": "미납 목록에서 빼고 지출에 기록했습니다." };
     setText("announcement", messages[action]);
   } catch (error) {
     if (error instanceof StorageConflict) {
@@ -473,7 +557,7 @@ form.addEventListener("submit", async event => {
 
 byId("purchase-price").addEventListener("input", () => {
   const budget = snapshot?.data.budgets[selectedMonth];
-  renderPurchaseSimulator(summarize(monthExpenses, budget).balance);
+  renderPurchaseSimulator(remainingAfterBills(summarize(monthExpenses, budget).balance, monthBills).available);
 });
 
 showPage();

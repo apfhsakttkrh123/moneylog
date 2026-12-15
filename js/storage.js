@@ -17,11 +17,12 @@ function validExpense(expense) {
 }
 
 function readData(raw) {
-  if (raw === null) return { version: 1, expenses: [], budgets: {} };
+  if (raw === null) return { version: 1, expenses: [], budgets: {}, bills: [] };
 
   const data = JSON.parse(raw);
   if (!isRecord(data) || data.version !== 1
       || !Array.isArray(data.expenses) || !data.expenses.every(validExpense)
+      || (Object.hasOwn(data, "bills") && (!Array.isArray(data.bills) || !data.bills.every(validExpense)))
       || !isRecord(data.budgets)
       || !Object.entries(data.budgets).every(([month, amount]) => isMonth(month) && isAmount(amount))) {
     throw new Error("저장 데이터 형식이 올바르지 않습니다.");
@@ -31,7 +32,9 @@ function readData(raw) {
     throw new Error("지출 기록의 ID가 중복되었습니다.");
   }
 
-  return data;
+  const bills = data.bills ?? [];
+  if (new Set(bills.map(bill => bill.id)).size !== bills.length) throw new Error("고정비 기록의 ID가 중복되었습니다.");
+  return { ...data, bills };
 }
 
 export class StorageConflict extends Error {}
