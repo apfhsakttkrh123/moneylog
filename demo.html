@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f6f3">
+  <meta name="description" content="일상 지출을 기록하고 월별 소비와 남은 예산을 확인하는 개인 소비 관리 웹사이트">
+  <title>MoneyLog · 제출용 데모</title>
+  <link rel="stylesheet" href="./css/style.css?v=20261208-3">
+  <script type="importmap">{"imports":{"./js/storage.js":"data:text/javascript;charset=utf-8,%2F%2F%20Sample%20records%20for%20the%20standalone%20MoneyLog%20demonstration.%20No%20browser%20storage%20is%20accessed.%0Aexport%20const%20STORAGE_KEY%20%3D%20%22moneylog%3Ademo-memory%22%3B%0Aexport%20class%20StorageConflict%20extends%20Error%20%7B%7D%0Aconst%20today%20%3D%20new%20Date()%3B%0Aconst%20pad%20%3D%20n%20%3D%3E%20String(n).padStart(2%2C%20%220%22)%3B%0Aconst%20month%20%3D%20%60%24%7Btoday.getFullYear()%7D-%24%7Bpad(today.getMonth()%20%2B%201)%7D%60%3B%0Aconst%20items%20%3D%20%5B%0A%20%20%5B14%2C%22food%22%2C%22%EC%9E%A5%EB%B3%B4%EA%B8%B0%22%2C58300%2C%22%EC%9D%BC%EC%A3%BC%EC%9D%BC%20%EC%8B%9D%EC%9E%AC%EB%A3%8C%22%5D%2C%0A%20%20%5B14%2C%22transport%22%2C%22%EC%A7%80%ED%95%98%EC%B2%A0%20%EC%B6%A9%EC%A0%84%22%2C50000%2C%22%EC%B6%9C%ED%87%B4%EA%B7%BC%20%EA%B5%90%ED%86%B5%EB%B9%84%22%5D%2C%0A%20%20%5B12%2C%22daily%22%2C%22%ED%9C%B4%EB%8C%80%ED%8F%B0%20%EC%9A%94%EA%B8%88%22%2C45000%2C%22%EC%9B%94%20%EC%A0%95%EA%B8%B0%20%EC%A7%80%EC%B6%9C%22%5D%2C%0A%20%20%5B11%2C%22shopping%22%2C%22%EA%B2%A8%EC%9A%B8%20%EB%8B%88%ED%8A%B8%22%2C67900%2C%22%EC%9D%98%EB%A5%98%22%5D%2C%0A%20%20%5B10%2C%22food%22%2C%22%EC%B9%9C%EA%B5%AC%EC%99%80%20%EC%A0%80%EB%85%81%22%2C32000%2C%22%EC%99%B8%EC%8B%9D%22%5D%2C%0A%20%20%5B8%2C%22other%22%2C%22%EC%98%81%ED%99%94%20%EA%B4%80%EB%9E%8C%22%2C15000%2C%22%EC%97%AC%EA%B0%80%EC%83%9D%ED%99%9C%22%5D%2C%0A%20%20%5B7%2C%22daily%22%2C%22%EC%83%9D%ED%99%9C%EC%9A%A9%ED%92%88%22%2C24500%2C%22%EC%84%B8%EC%A0%9C%EC%99%80%20%ED%9C%B4%EC%A7%80%22%5D%2C%0A%20%20%5B6%2C%22transport%22%2C%22%ED%83%9D%EC%8B%9C%22%2C13200%2C%22%EA%B7%80%EA%B0%80%22%5D%2C%0A%20%20%5B5%2C%22food%22%2C%22%EC%B9%B4%ED%8E%98%22%2C6500%2C%22%EC%BB%A4%ED%94%BC%EC%99%80%20%EA%B0%84%EC%8B%9D%22%5D%2C%0A%20%20%5B4%2C%22other%22%2C%22%EC%A0%84%EC%8B%9C%ED%9A%8C%20%EC%9E%85%EC%9E%A5%EA%B6%8C%22%2C22000%2C%22%EC%97%AC%EA%B0%80%EC%83%9D%ED%99%9C%22%5D%2C%0A%20%20%5B3%2C%22shopping%22%2C%22%EC%9A%B4%EB%8F%99%ED%99%94%22%2C89000%2C%22%EC%9D%98%EB%A5%98%C2%B7%EC%9E%A1%ED%99%94%22%5D%2C%0A%20%20%5B2%2C%22daily%22%2C%22%ED%97%AC%EC%8A%A4%EC%9E%A5%20%EC%9D%B4%EC%9A%A9%EB%A3%8C%22%2C55000%2C%22%EC%9A%B4%EB%8F%99%22%5D%2C%0A%20%20%5B1%2C%22food%22%2C%22%EC%A3%BC%EB%A7%90%20%EB%B8%8C%EB%9F%B0%EC%B9%98%22%2C18500%2C%22%EC%99%B8%EC%8B%9D%22%5D%2C%0A%20%20%5B0%2C%22food%22%2C%22%EC%A0%90%EC%8B%AC%22%2C11500%2C%22%EC%98%A4%EB%8A%98%20%EC%8B%9D%EB%B9%84%22%5D%2C%0A%20%20%5B0%2C%22transport%22%2C%22%EB%B2%84%EC%8A%A4%C2%B7%EC%A7%80%ED%95%98%EC%B2%A0%22%2C3000%2C%22%EC%98%A4%EB%8A%98%20%EA%B5%90%ED%86%B5%EB%B9%84%22%5D%2C%0A%5D%3B%0Alet%20raw%20%3D%20JSON.stringify(%7B%0A%20%20version%3A%201%2C%0A%20%20budgets%3A%20%7B%20%5Bmonth%5D%3A%201000000%20%7D%2C%0A%20%20expenses%3A%20items.map((%5Boffset%2Ccategory%2Ctitle%2Camount%2Cmemo%5D%2C%20i)%20%3D%3E%20(%7B%0A%20%20%20%20id%3A%20%60sample-%24%7Bi%2B1%7D%60%2C%0A%20%20%20%20date%3A%20%60%24%7Bmonth%7D-%24%7Bpad(Math.max(1%2C%20today.getDate()%20-%20offset))%7D%60%2C%0A%20%20%20%20category%2C%20title%2C%20amount%2C%20memo%0A%20%20%7D))%0A%7D)%3B%0Aexport%20function%20loadData()%20%7B%20return%20%7B%20raw%2C%20data%3A%20JSON.parse(raw)%20%7D%3B%20%7D%0Aexport%20async%20function%20saveData(expectedRaw%2C%20data)%20%7B%0A%20%20if%20(expectedRaw%20!%3D%3D%20raw)%20throw%20new%20StorageConflict()%3B%0A%20%20raw%20%3D%20JSON.stringify(data)%3B%0A%20%20return%20raw%3B%0A%7D%0A"}}</script>
+  <script type="module">
+    import("./js/app.js?v=20261208-3").catch(error => {
+      document.getElementById("app-load-error").hidden = false;
+      console.error(error);
+    });
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#dashboard"><span class="brand-mark" aria-hidden="true">₩</span>MoneyLog</a>
+      <nav class="navigation" aria-label="주 메뉴">
+        <a href="#dashboard" aria-current="page">대시보드</a>
+        <a href="#expenses">지출 내역</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="shell" tabindex="-1">
+    <noscript><p class="notice">MoneyLog를 사용하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+    <p class="notice"><strong>제출용 데모</strong> · 예시 지출 15건과 월 예산 100만 원이 들어 있습니다. 화면에서 수정해 볼 수 있으며, 새로고침하면 예시로 돌아갑니다.</p>
+    <div class="workspace-heading">
+      <div>
+        <p class="month-caption">오늘 · <time id="today-caption"></time></p>
+        <h1 id="page-title" tabindex="-1">월간 대시보드</h1>
+      </div>
+      <div class="toolbar" aria-label="월 선택과 지출 등록">
+        <div class="month-picker">
+          <button type="button" class="month-step" id="previous-month" aria-label="이전 달"><span aria-hidden="true">‹</span></button>
+          <label class="sr-only" for="month">조회 월</label>
+          <input id="month" type="month" min="0001-01" max="9999-12" pattern="[0-9]{4}-(0[1-9]|1[0-2])" placeholder="YYYY-MM" required>
+          <button type="button" class="month-step" id="next-month" aria-label="다음 달"><span aria-hidden="true">›</span></button>
+        </div>
+        <button type="button" class="button primary" data-action="add" disabled><span aria-hidden="true">＋</span> 지출 등록</button>
+      </div>
+    </div>
+
+    <p class="notice" id="app-load-error" role="alert" hidden>화면을 불러오지 못했습니다. 페이지를 새로고침해 주세요.</p>
+    <p class="notice" id="storage-error" role="alert" hidden></p>
+
+    <div id="dashboard-view">
+      <section class="panel calendar-panel" aria-labelledby="calendar-heading">
+        <div class="calendar-layout">
+          <div class="calendar-main">
+            <div class="calendar-heading">
+              <h2 id="calendar-heading">월간 소비 캘린더</h2>
+              <button type="button" class="button" id="calendar-today">오늘로 이동</button>
+            </div>
+            <div class="calendar-weekdays" aria-hidden="true">
+              <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+            </div>
+            <div class="calendar-grid" id="calendar-grid" role="group" aria-labelledby="calendar-heading"></div>
+          </div>
+          <section class="day-panel" aria-labelledby="day-heading">
+            <div class="panel-heading">
+              <div class="day-heading">
+                <h3 id="day-heading">지출 내역</h3>
+                <p class="detail day-date" aria-live="polite"><time id="day-date"></time></p>
+              </div>
+              <button type="button" class="button primary" id="day-add" data-action="add" disabled><span aria-hidden="true">＋</span> 추가</button>
+            </div>
+            <p class="day-summary" aria-live="polite"><span class="detail" id="day-count"></span> <strong class="day-total" id="day-total">—</strong></p>
+            <ul class="expense-list" id="day-list" aria-label="선택 날짜의 지출"></ul>
+            <p class="empty" id="day-empty"></p>
+          </section>
+        </div>
+      </section>
+
+      <section class="metrics" aria-label="월간 요약">
+        <article class="panel metric">
+          <h2>총지출</h2>
+          <p class="amount" id="total-spent">—</p>
+          <p class="detail" id="expense-count">선택한 월의 지출</p>
+        </article>
+        <article class="panel metric">
+          <h2>월 예산</h2>
+          <p class="amount" id="budget-amount">—</p>
+          <p class="detail" id="budget-detail">선택한 월의 예산</p>
+        </article>
+        <article class="panel metric balance">
+          <h2>잔여 예산</h2>
+          <p class="amount" id="balance-amount">—</p>
+          <p class="detail" id="balance-detail">월 예산에서 총지출을 뺀 금액</p>
+        </article>
+      </section>
+
+      <section class="panel budget-panel" aria-labelledby="budget-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="budget-heading">예산 사용률</h2>
+            <p class="detail" id="budget-usage">예산을 설정하면 사용률을 확인할 수 있습니다.</p>
+          </div>
+          <button type="button" class="button" data-action="budget" disabled>예산 설정</button>
+        </div>
+        <progress id="budget-progress" max="100" value="0" aria-labelledby="budget-heading" hidden></progress>
+      </section>
+
+      <div class="dashboard-grid">
+        <section class="panel dashboard-panel" aria-labelledby="category-heading">
+          <div class="panel-heading"><h2 id="category-heading">카테고리별 지출</h2></div>
+          <ul class="category-list" id="category-list"></ul>
+          <p class="empty" id="category-empty">지출을 등록하면 카테고리별 금액과 비중이 표시됩니다.</p>
+        </section>
+        <section class="panel dashboard-panel" aria-labelledby="recent-heading">
+          <div class="panel-heading">
+            <h2 id="recent-heading">최근 지출</h2>
+            <a class="text-link" href="#expenses">전체 내역 <span aria-hidden="true">→</span></a>
+          </div>
+          <ul class="expense-list" id="recent-list"></ul>
+          <div class="empty" id="recent-empty">
+            <p>이 달의 첫 지출을 기록해 보세요.</p>
+            <button type="button" class="text-link" data-action="add" disabled>지출 등록</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section id="expenses-view" class="panel ledger" aria-label="지출 목록" hidden>
+      <div class="filters">
+        <label>지출 검색
+          <input id="search" type="search" placeholder="지출명 또는 메모" autocomplete="off">
+        </label>
+        <label>카테고리
+          <select id="category-filter"><option value="">전체 카테고리</option></select>
+        </label>
+      </div>
+      <div class="ledger-heading">
+        <h2>조회 결과</h2>
+        <span class="detail" id="result-count" role="status"></span>
+      </div>
+      <ul id="expense-list" class="expense-list"></ul>
+      <div id="list-empty" class="empty" hidden>
+        <p id="list-empty-message"></p>
+        <button type="button" class="text-link" data-action="add" disabled>지출 등록</button>
+      </div>
+    </section>
+
+    <footer class="footer">예시 데이터는 실제 기록과 분리되어 있으며 브라우저에 저장하지 않습니다.</footer>
+  </main>
+
+  <p id="announcement" class="sr-only" role="status"></p>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form">
+      <h2 id="editor-title">지출 등록</h2>
+      <p class="detail" id="editor-month" hidden></p>
+      <p id="delete-message" hidden></p>
+
+      <fieldset id="expense-fields">
+        <label>지출일 <input name="date" type="date" min="0001-01-01" max="9999-12-31" required></label>
+        <label>지출명 <input name="title" type="text" maxlength="60" required></label>
+        <label>카테고리 <select name="category" required><option value="">선택</option></select></label>
+        <label>금액 (원) <input name="amount" type="number" min="1" max="9007199254740991" step="1" inputmode="numeric" required></label>
+        <label class="full-width"><span>메모 <span class="detail">(선택)</span></span>
+          <textarea name="memo" rows="2" maxlength="200"></textarea>
+        </label>
+      </fieldset>
+
+      <fieldset id="budget-fields" hidden disabled>
+        <label>예산 금액 (원) <input name="budget" type="number" min="1" max="9007199254740991" step="1" inputmode="numeric" required></label>
+      </fieldset>
+
+      <p id="editor-error" class="notice" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="button" id="cancel-editor">취소</button>
+        <button type="submit" class="button primary" id="save-editor">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="calendar-cell">
+    <button class="calendar-day" type="button">
+      <span class="calendar-date"></span>
+      <span class="calendar-spend"></span>
+    </button>
+  </template>
+
+  <template id="expense-row">
+    <li class="expense-row">
+      <span class="category-mark" aria-hidden="true"></span>
+      <div class="expense-description">
+        <strong class="expense-title"></strong>
+        <p class="detail expense-meta"></p>
+        <p class="expense-memo" hidden></p>
+      </div>
+      <strong class="expense-amount"></strong>
+      <div class="row-actions" hidden>
+        <button type="button" class="button compact" data-action="edit">수정</button>
+        <button type="button" class="button compact remove" data-action="delete">삭제</button>
+      </div>
+    </li>
+  </template>
+
+  <template id="category-row">
+    <li class="category-row">
+      <div class="category-label">
+        <span class="category-dot" aria-hidden="true"></span>
+        <span class="category-name"></span>
+        <strong class="category-amount"></strong>
+        <span class="detail category-share"></span>
+      </div>
+      <div class="category-track" aria-hidden="true"><span></span></div>
+    </li>
+  </template>
+</body>
+</html>
