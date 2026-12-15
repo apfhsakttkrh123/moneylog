@@ -8,7 +8,7 @@
   <title>MoneyLog · 개인 소비 관리</title>
   <link rel="stylesheet" href="./css/style.css?v=20261208-3">
   <script type="module">
-    import("./js/app.js?v=20261208-3").catch(error => {
+    import("./js/app.js?v=20261215-purchase").catch(error => {
       document.getElementById("app-load-error").hidden = false;
       console.error(error);
     });
@@ -48,6 +48,16 @@
     <p class="notice" id="storage-error" role="alert" hidden></p>
 
     <div id="dashboard-view">
+      <details class="panel budget-panel">
+        <summary><strong>구매 시뮬레이터 · 이거 사도 될까?</strong></summary>
+        <p class="detail">구매 전에 남은 생활비를 비교해 보세요. 실제 지출에 저장되지 않습니다.</p>
+        <p><label for="purchase-price">구매 예정 금액 (원)</label>
+          <input id="purchase-price" type="number" inputmode="numeric" min="1" max="9007199254740991" step="1" placeholder="예: 129000"></p>
+        <div role="status" aria-atomic="true">
+          <strong id="purchase-result"></strong>
+          <p id="purchase-balance" class="detail"></p>
+        </div>
+      </details>
       <section class="panel calendar-panel" aria-labelledby="calendar-heading">
         <div class="calendar-layout">
           <div class="calendar-main">

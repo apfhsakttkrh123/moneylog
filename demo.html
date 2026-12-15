@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./css/style.css?v=20261208-3">
   <script type="importmap">{"imports":{"./js/storage.js":"data:text/javascript;charset=utf-8,%2F%2F%20Sample%20records%20for%20the%20standalone%20MoneyLog%20demonstration.%20No%20browser%20storage%20is%20accessed.%0Aexport%20const%20STORAGE_KEY%20%3D%20%22moneylog%3Ademo-memory%22%3B%0Aexport%20class%20StorageConflict%20extends%20Error%20%7B%7D%0Aconst%20today%20%3D%20new%20Date()%3B%0Aconst%20pad%20%3D%20n%20%3D%3E%20String(n).padStart(2%2C%20%220%22)%3B%0Aconst%20month%20%3D%20%60%24%7Btoday.getFullYear()%7D-%24%7Bpad(today.getMonth()%20%2B%201)%7D%60%3B%0Aconst%20items%20%3D%20%5B%0A%20%20%5B14%2C%22food%22%2C%22%EC%9E%A5%EB%B3%B4%EA%B8%B0%22%2C58300%2C%22%EC%9D%BC%EC%A3%BC%EC%9D%BC%20%EC%8B%9D%EC%9E%AC%EB%A3%8C%22%5D%2C%0A%20%20%5B14%2C%22transport%22%2C%22%EC%A7%80%ED%95%98%EC%B2%A0%20%EC%B6%A9%EC%A0%84%22%2C50000%2C%22%EC%B6%9C%ED%87%B4%EA%B7%BC%20%EA%B5%90%ED%86%B5%EB%B9%84%22%5D%2C%0A%20%20%5B12%2C%22daily%22%2C%22%ED%9C%B4%EB%8C%80%ED%8F%B0%20%EC%9A%94%EA%B8%88%22%2C45000%2C%22%EC%9B%94%20%EC%A0%95%EA%B8%B0%20%EC%A7%80%EC%B6%9C%22%5D%2C%0A%20%20%5B11%2C%22shopping%22%2C%22%EA%B2%A8%EC%9A%B8%20%EB%8B%88%ED%8A%B8%22%2C67900%2C%22%EC%9D%98%EB%A5%98%22%5D%2C%0A%20%20%5B10%2C%22food%22%2C%22%EC%B9%9C%EA%B5%AC%EC%99%80%20%EC%A0%80%EB%85%81%22%2C32000%2C%22%EC%99%B8%EC%8B%9D%22%5D%2C%0A%20%20%5B8%2C%22other%22%2C%22%EC%98%81%ED%99%94%20%EA%B4%80%EB%9E%8C%22%2C15000%2C%22%EC%97%AC%EA%B0%80%EC%83%9D%ED%99%9C%22%5D%2C%0A%20%20%5B7%2C%22daily%22%2C%22%EC%83%9D%ED%99%9C%EC%9A%A9%ED%92%88%22%2C24500%2C%22%EC%84%B8%EC%A0%9C%EC%99%80%20%ED%9C%B4%EC%A7%80%22%5D%2C%0A%20%20%5B6%2C%22transport%22%2C%22%ED%83%9D%EC%8B%9C%22%2C13200%2C%22%EA%B7%80%EA%B0%80%22%5D%2C%0A%20%20%5B5%2C%22food%22%2C%22%EC%B9%B4%ED%8E%98%22%2C6500%2C%22%EC%BB%A4%ED%94%BC%EC%99%80%20%EA%B0%84%EC%8B%9D%22%5D%2C%0A%20%20%5B4%2C%22other%22%2C%22%EC%A0%84%EC%8B%9C%ED%9A%8C%20%EC%9E%85%EC%9E%A5%EA%B6%8C%22%2C22000%2C%22%EC%97%AC%EA%B0%80%EC%83%9D%ED%99%9C%22%5D%2C%0A%20%20%5B3%2C%22shopping%22%2C%22%EC%9A%B4%EB%8F%99%ED%99%94%22%2C89000%2C%22%EC%9D%98%EB%A5%98%C2%B7%EC%9E%A1%ED%99%94%22%5D%2C%0A%20%20%5B2%2C%22daily%22%2C%22%ED%97%AC%EC%8A%A4%EC%9E%A5%20%EC%9D%B4%EC%9A%A9%EB%A3%8C%22%2C55000%2C%22%EC%9A%B4%EB%8F%99%22%5D%2C%0A%20%20%5B1%2C%22food%22%2C%22%EC%A3%BC%EB%A7%90%20%EB%B8%8C%EB%9F%B0%EC%B9%98%22%2C18500%2C%22%EC%99%B8%EC%8B%9D%22%5D%2C%0A%20%20%5B0%2C%22food%22%2C%22%EC%A0%90%EC%8B%AC%22%2C11500%2C%22%EC%98%A4%EB%8A%98%20%EC%8B%9D%EB%B9%84%22%5D%2C%0A%20%20%5B0%2C%22transport%22%2C%22%EB%B2%84%EC%8A%A4%C2%B7%EC%A7%80%ED%95%98%EC%B2%A0%22%2C3000%2C%22%EC%98%A4%EB%8A%98%20%EA%B5%90%ED%86%B5%EB%B9%84%22%5D%2C%0A%5D%3B%0Alet%20raw%20%3D%20JSON.stringify(%7B%0A%20%20version%3A%201%2C%0A%20%20budgets%3A%20%7B%20%5Bmonth%5D%3A%201000000%20%7D%2C%0A%20%20expenses%3A%20items.map((%5Boffset%2Ccategory%2Ctitle%2Camount%2Cmemo%5D%2C%20i)%20%3D%3E%20(%7B%0A%20%20%20%20id%3A%20%60sample-%24%7Bi%2B1%7D%60%2C%0A%20%20%20%20date%3A%20%60%24%7Bmonth%7D-%24%7Bpad(Math.max(1%2C%20today.getDate()%20-%20offset))%7D%60%2C%0A%20%20%20%20category%2C%20title%2C%20amount%2C%20memo%0A%20%20%7D))%0A%7D)%3B%0Aexport%20function%20loadData()%20%7B%20return%20%7B%20raw%2C%20data%3A%20JSON.parse(raw)%20%7D%3B%20%7D%0Aexport%20async%20function%20saveData(expectedRaw%2C%20data)%20%7B%0A%20%20if%20(expectedRaw%20!%3D%3D%20raw)%20throw%20new%20StorageConflict()%3B%0A%20%20raw%20%3D%20JSON.stringify(data)%3B%0A%20%20return%20raw%3B%0A%7D%0A"}}</script>
   <script type="module">
-    import("./js/app.js?v=20261208-3").catch(error => {
+    import("./js/app.js?v=20261215-purchase").catch(error => {
       document.getElementById("app-load-error").hidden = false;
       console.error(error);
     });
@@ -50,6 +50,16 @@
     <p class="notice" id="storage-error" role="alert" hidden></p>
 
     <div id="dashboard-view">
+      <details class="panel budget-panel" open>
+        <summary><strong>구매 시뮬레이터 · 이거 사도 될까?</strong></summary>
+        <p class="detail">구매 전에 남은 생활비를 비교해 보세요. 실제 지출에 저장되지 않습니다.</p>
+        <p><label for="purchase-price">구매 예정 금액 (원)</label>
+          <input id="purchase-price" type="number" inputmode="numeric" min="1" max="9007199254740991" step="1" placeholder="예: 129000" value="129000"></p>
+        <div role="status" aria-atomic="true">
+          <strong id="purchase-result"></strong>
+          <p id="purchase-balance" class="detail"></p>
+        </div>
+      </details>
       <section class="panel calendar-panel" aria-labelledby="calendar-heading">
         <div class="calendar-layout">
           <div class="calendar-main">

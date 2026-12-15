@@ -156,9 +156,42 @@ function renderDay() {
   setText("day-empty", "이날 등록된 지출이 없습니다.");
 }
 
+// A hypothetical purchase never calls saveData or changes the ledger.
+function estimatePurchase(balance, price, date) {
+  const [year, month, day] = date.split("-").map(Number);
+  const days = new Date(year, month, 0).getDate() - day + 1;
+  const after = balance - price;
+  const daily = amount => amount > 0n ? amount / BigInt(days) : 0n;
+  return { days, after, beforePerDay: daily(balance), afterPerDay: daily(after) };
+}
+
+function renderPurchaseSimulator(balance) {
+  const input = byId("purchase-price");
+  const date = localDate();
+  const currentMonth = date.slice(0, 7) === selectedMonth;
+  const hint = !currentMonth ? "이번 달로 돌아오면 구매 전후를 비교할 수 있습니다."
+    : !snapshot ? "저장된 내역을 불러온 뒤에 이용할 수 있습니다."
+    : balance === null ? "먼저 이번 달 예산을 설정해 주세요." : "";
+  input.disabled = Boolean(hint);
+  if (hint || input.value === "" || !isAmount(input.valueAsNumber)) {
+    setText("purchase-result", hint || (input.value === ""
+      ? "구매 예정 금액을 입력하면 하루 예산이 얼마나 달라지는지 보여드립니다."
+      : "구매 예정 금액은 1원 이상 정수로 입력해 주세요."));
+    setText("purchase-balance", "");
+    return;
+  }
+  const { days, after, beforePerDay, afterPerDay } = estimatePurchase(balance, BigInt(input.valueAsNumber), date);
+  setText("purchase-result", "하루에 쓸 수 있는 금액: " + formatWon(beforePerDay)
+    + " → " + formatWon(afterPerDay) + " (오늘 포함 월말까지 " + days + "일)");
+  setText("purchase-balance", after < 0n
+    ? "구매 후 예산 " + formatWon(-after) + " 초과"
+    : "구매 후 잔여 예산 " + formatWon(after));
+}
+
 function renderDashboard() {
   const budget = snapshot?.data.budgets[selectedMonth];
   const summary = summarize(monthExpenses, budget);
+  renderPurchaseSimulator(summary.balance);
   const hasBudget = summary.balance !== null;
   const exceeded = hasBudget && summary.balance < 0n;
 
@@ -436,6 +469,11 @@ form.addEventListener("submit", async event => {
     expenseFields.disabled = expenseFields.hidden;
     budgetFields.disabled = budgetFields.hidden;
   }
+});
+
+byId("purchase-price").addEventListener("input", () => {
+  const budget = snapshot?.data.budgets[selectedMonth];
+  renderPurchaseSimulator(summarize(monthExpenses, budget).balance);
 });
 
 showPage();
