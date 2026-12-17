@@ -31,7 +31,12 @@
 
   <main id="main" class="shell" tabindex="-1">
     <noscript><p class="notice">MoneyLog를 사용하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
-    <p class="notice"><strong>제출용 데모</strong> · 예시 지출 15건과 월 예산 100만 원이 들어 있습니다. 화면에서 수정해 볼 수 있으며, 새로고침하면 예시로 돌아갑니다.</p>
+    <p class="notice"><strong>제출용 데모</strong> · 예시 지출 15건과 월 예산 100만 원이 들어 있습니다. 수정한 내용은 일반 버전에 저장되지 않습니다.</p>
+    <form action="./demo.html" method="get" aria-label="데모 초기화">
+      <input type="hidden" name="v" value="20261217-final">
+      <button type="submit" class="button secondary" aria-describedby="demo-reset-note">예시 데이터 다시 시작</button>
+      <small id="demo-reset-note">데모에서 바꾼 내용만 되돌립니다.</small>
+    </form>
     <div class="workspace-heading">
       <div>
         <p class="month-caption">오늘 · <time id="today-caption"></time></p>
